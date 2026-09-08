@@ -19,6 +19,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "DocumentScanner"
+rootProject.name = "DocuMind"
 include(":app")
  

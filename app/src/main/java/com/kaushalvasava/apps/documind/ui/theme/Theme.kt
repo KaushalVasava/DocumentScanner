@@ -1,4 +1,4 @@
-package com.kaushalvasava.apps.documentscanner.ui.theme
+package com.kaushalvasava.apps.documind.ui.theme
 
 import android.app.Activity
 import android.os.Build

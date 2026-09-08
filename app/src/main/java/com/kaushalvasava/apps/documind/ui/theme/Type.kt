@@ -1,4 +1,4 @@
-package com.kaushalvasava.apps.documentscanner.ui.theme
+package com.kaushalvasava.apps.documind.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle

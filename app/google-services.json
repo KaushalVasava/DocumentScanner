@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "73166374328",
+    "project_id": "documind-ee5ff",
+    "storage_bucket": "documind-ee5ff.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:73166374328:android:03b76876aba743b1bfbb4d",
+        "android_client_info": {
+          "package_name": "com.kaushalvasava.apps.documind"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAaTKwzeS3Wns2atWsSOuTJl-e8Jz8dSMQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

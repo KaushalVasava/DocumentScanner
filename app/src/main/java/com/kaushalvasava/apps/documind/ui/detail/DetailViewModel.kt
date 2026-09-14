@@ -36,9 +36,17 @@ class DetailViewModel @Inject constructor(
             is DetailIntent.LoadDocument -> loadDocument(intent.id)
             is DetailIntent.RunOcrAndAiAnalysis -> runOcrAndAiAnalysis(intent.context)
             is DetailIntent.UpdateTitle -> updateTitle(intent.newTitle)
+            is DetailIntent.UpdateCategory -> updateCategory(intent.newCategory)
             DetailIntent.AcceptPrivacyConsent -> acceptPrivacyConsent()
             DetailIntent.DeleteDocument -> deleteDocument()
             is DetailIntent.CompressPdf -> compressPdf(intent.qualityMode, intent.compressionTarget)
+        }
+    }
+
+    private fun updateCategory(newCategory: com.kaushalvasava.apps.documind.data.local.entity.DocumentCategory) {
+        val docId = currentDocId ?: return
+        viewModelScope.launch {
+            repository.updateDocumentCategory(docId, newCategory)
         }
     }
 

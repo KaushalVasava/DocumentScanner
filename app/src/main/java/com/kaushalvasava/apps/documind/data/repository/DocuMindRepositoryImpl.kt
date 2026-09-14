@@ -116,6 +116,15 @@ class DocuMindRepositoryImpl @Inject constructor(
         documentDao.update(updated)
     }
 
+    override suspend fun updateDocumentCategory(
+        documentId: String,
+        newCategory: DocumentCategory
+    ) = withContext(ioDispatcher) {
+        val document = documentDao.getDocumentById(documentId).firstOrNull() ?: return@withContext
+        val updated = document.copy(categoryTag = newCategory)
+        documentDao.update(updated)
+    }
+
     private fun copyToInternalStorage(context: Context, sourceUri: Uri, fileName: String): Uri {
         return try {
             val scansDir = File(context.filesDir, "scans").apply { if (!exists()) mkdirs() }

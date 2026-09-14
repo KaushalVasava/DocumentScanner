@@ -1,5 +1,6 @@
 package com.kaushalvasava.apps.documind
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -9,7 +10,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -20,6 +24,7 @@ import com.kaushalvasava.apps.documind.ui.screen.DetailScreen
 import com.kaushalvasava.apps.documind.ui.screen.MainScreen
 import com.kaushalvasava.apps.documind.ui.screen.PdfViewerScreen
 import com.kaushalvasava.apps.documind.ui.screen.SearchScreen
+import com.kaushalvasava.apps.documind.ui.screen.SettingsScreen
 import com.kaushalvasava.apps.documind.ui.theme.DocumentScannerTheme
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -34,7 +39,10 @@ class MainActivity : ComponentActivity() {
         handleIntent(intent)
 
         setContent {
-            DocumentScannerTheme {
+            val prefs = remember { getSharedPreferences("app_settings", Context.MODE_PRIVATE) }
+            var isDynamicColor by remember { mutableStateOf(prefs.getBoolean("dynamic_color", false)) }
+
+            DocumentScannerTheme(dynamicColor = isDynamicColor) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
@@ -44,7 +52,13 @@ class MainActivity : ComponentActivity() {
                             finish()
                         })
                     } else {
-                        DocuMindAppNavigation()
+                        DocuMindAppNavigation(
+                            isDynamicColor = isDynamicColor,
+                            onDynamicColorToggle = { enabled ->
+                                isDynamicColor = enabled
+                                prefs.edit().putBoolean("dynamic_color", enabled).apply()
+                            }
+                        )
                     }
                 }
             }
@@ -66,7 +80,10 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun DocuMindAppNavigation() {
+fun DocuMindAppNavigation(
+    isDynamicColor: Boolean = false,
+    onDynamicColorToggle: (Boolean) -> Unit = {}
+) {
     val navController = rememberNavController()
 
     NavHost(
@@ -80,7 +97,9 @@ fun DocuMindAppNavigation() {
                 },
                 onNavigateToSearch = {
                     navController.navigate("search")
-                }
+                },
+                isDynamicColor = isDynamicColor,
+                onDynamicColorToggle = onDynamicColorToggle
             )
         }
         composable("search") {
@@ -91,6 +110,15 @@ fun DocuMindAppNavigation() {
                 onNavigateToDetail = { docId ->
                     navController.navigate("detail/$docId")
                 }
+            )
+        }
+        composable("settings") {
+            SettingsScreen(
+                onNavigateBack = {
+                    navController.popBackStack()
+                },
+                isDynamicColor = isDynamicColor,
+                onDynamicColorToggle = onDynamicColorToggle
             )
         }
         composable(

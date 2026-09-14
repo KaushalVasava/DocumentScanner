@@ -1,6 +1,7 @@
 package com.kaushalvasava.apps.documind.ui.detail
 
 import android.content.Context
+import com.kaushalvasava.apps.documind.data.local.entity.DocumentCategory
 import com.kaushalvasava.apps.documind.data.local.entity.DocumentEntity
 import com.kaushalvasava.apps.documind.domain.repository.CompressionTarget
 import com.kaushalvasava.apps.documind.domain.repository.QualityMode
@@ -25,6 +26,7 @@ sealed interface DetailIntent {
     data class LoadDocument(val id: String) : DetailIntent
     data class RunOcrAndAiAnalysis(val context: Context) : DetailIntent
     data class UpdateTitle(val newTitle: String) : DetailIntent
+    data class UpdateCategory(val newCategory: DocumentCategory) : DetailIntent
     data object AcceptPrivacyConsent : DetailIntent
     data object DeleteDocument : DetailIntent
     data class CompressPdf(

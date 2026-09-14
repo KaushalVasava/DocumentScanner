@@ -2,8 +2,11 @@ package com.kaushalvasava.apps.documind.ui.screen
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.pdf.PdfRenderer
 import android.net.Uri
+import android.os.ParcelFileDescriptor
 import android.widget.Toast
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,21 +15,31 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.DriveFileMove
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.OpenInNew
+import androidx.compose.material.icons.filled.Print
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
@@ -36,18 +49,22 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Divider
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -59,24 +76,31 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.kaushalvasava.apps.documind.R
+import com.kaushalvasava.apps.documind.data.local.entity.DocumentCategory
 import com.kaushalvasava.apps.documind.domain.repository.CompressionTarget
 import com.kaushalvasava.apps.documind.domain.repository.QualityMode
 import com.kaushalvasava.apps.documind.ui.detail.AiProcessingStatus
-import androidx.compose.material3.FilterChip
-import androidx.compose.ui.graphics.Color
 import com.kaushalvasava.apps.documind.ui.detail.DetailEffect
 import com.kaushalvasava.apps.documind.ui.detail.DetailIntent
 import com.kaushalvasava.apps.documind.ui.detail.DetailViewModel
 import java.io.File
+import java.io.FileOutputStream
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -89,10 +113,15 @@ fun DetailScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     val context = LocalContext.current
+
     var showPrivacySheet by remember { mutableStateOf(false) }
     var showRenameDialog by remember { mutableStateOf(false) }
     var renameInput by remember { mutableStateOf("") }
+    var showCategoryDialog by remember { mutableStateOf(false) }
+    var showDeleteDialog by remember { mutableStateOf(false) }
     var showCompressSheet by remember { mutableStateOf(false) }
+    var showMenu by remember { mutableStateOf(false) }
+
     var compressMode by remember { mutableStateOf(0) }
     var selectedPercentage by remember { mutableStateOf(50) }
     var selectedTargetSizeMb by remember { mutableStateOf(1f) }
@@ -113,6 +142,7 @@ fun DetailScreen(
     }
 
     val sheetState = rememberModalBottomSheetState()
+    val doc = state.document
 
     if (showRenameDialog) {
         AlertDialog(
@@ -141,6 +171,83 @@ fun DetailScreen(
             },
             dismissButton = {
                 OutlinedButton(onClick = { showRenameDialog = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
+    if (showDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteDialog = false },
+            title = { Text("Delete Document") },
+            text = { Text("Are you sure you want to move this document to trash bin? This action cannot be undone.") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showDeleteDialog = false
+                        viewModel.handleIntent(DetailIntent.DeleteDocument)
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
+                    )
+                ) {
+                    Text("Delete")
+                }
+            },
+            dismissButton = {
+                OutlinedButton(onClick = { showDeleteDialog = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
+    if (showCategoryDialog) {
+        var selectedCategory by remember(doc?.categoryTag) { mutableStateOf(doc?.categoryTag ?: DocumentCategory.OTHER) }
+
+        AlertDialog(
+            onDismissRequest = { showCategoryDialog = false },
+            title = { Text("Move Document") },
+            text = {
+                Column {
+                    Text(
+                        text = "Select a category to move this document:",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    DocumentCategory.entries.forEach { cat ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { selectedCategory = cat }
+                                .padding(vertical = 4.dp)
+                        ) {
+                            RadioButton(
+                                selected = (selectedCategory == cat),
+                                onClick = { selectedCategory = cat }
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(text = cat.displayName)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.handleIntent(DetailIntent.UpdateCategory(selectedCategory))
+                        showCategoryDialog = false
+                    }
+                ) {
+                    Text("Move")
+                }
+            },
+            dismissButton = {
+                OutlinedButton(onClick = { showCategoryDialog = false }) {
                     Text("Cancel")
                 }
             }
@@ -302,35 +409,51 @@ fun DetailScreen(
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Start Compression")
+                    if (state.isCompressing) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Compressing...")
+                    } else {
+                        Text("Start Compression")
+                    }
                 }
             }
         }
+    }
+
+    val pageCount = remember(doc?.pdfUri) {
+        getPdfPageCount(context, doc?.pdfUri)
+    }
+
+    val fileSizeStr = remember(doc?.pdfUri, state.isCompressing) {
+        getFileSizeString(context, doc?.pdfUri)
+    }
+
+    val monthYearStr = remember(doc?.timestamp) {
+        if (doc != null) {
+            SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(Date(doc.timestamp))
+        } else {
+            "September 2026"
+        }
+    }
+
+    val createdTimeStr = remember(doc?.timestamp) {
+        if (doc != null) formatCreatedTime(doc.timestamp) else "Created today, 10:15 AM"
     }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.clickable {
-                            renameInput = state.document?.title ?: ""
-                            showRenameDialog = true
-                        }
-                    ) {
-                        Text(
-                            text = state.document?.title ?: "Document Detail",
-                            style = MaterialTheme.typography.titleLarge
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Icon(
-                            imageVector = Icons.Default.Edit,
-                            contentDescription = "Rename",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.height(18.dp)
-                        )
-                    }
+                    Text(
+                        text = doc?.title ?: "Electricity Bill",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
                 },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
@@ -339,24 +462,48 @@ fun DetailScreen(
                             contentDescription = "Back"
                         )
                     }
-                }
-            )
-        },
-        bottomBar = {
-            HorizontalFloatingToolbar(
-                onDelete = { viewModel.handleIntent(DetailIntent.DeleteDocument) },
-                onShare = {
-                    val pdfUriString = state.document?.pdfUri
-                    if (pdfUriString != null) {
-                        sharePdf(context, pdfUriString)
-                    } else {
-                        Toast.makeText(context, "No PDF available for sharing", Toast.LENGTH_SHORT).show()
+                },
+                actions = {
+                    Box {
+                        IconButton(onClick = { showMenu = true }) {
+                            Icon(
+                                imageVector = Icons.Default.MoreVert,
+                                contentDescription = "Options"
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = showMenu,
+                            onDismissRequest = { showMenu = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("Run AI Analysis") },
+                                onClick = {
+                                    showMenu = false
+                                    viewModel.handleIntent(DetailIntent.RunOcrAndAiAnalysis(context))
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Print Document") },
+                                onClick = {
+                                    showMenu = false
+                                    printPdf(context, doc?.pdfUri, doc?.title ?: "Document")
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Download PDF") },
+                                onClick = {
+                                    showMenu = false
+                                    val pdfUri = doc?.pdfUri
+                                    if (pdfUri != null) {
+                                        downloadPdf(context, pdfUri, doc.title)
+                                    } else {
+                                        Toast.makeText(context, "No PDF file available", Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                            )
+                        }
                     }
-                },
-                onRunAi = {
-                    viewModel.handleIntent(DetailIntent.RunOcrAndAiAnalysis(context))
-                },
-                isLoading = state.aiProcessingStatus is AiProcessingStatus.OcrLoading || state.aiProcessingStatus is AiProcessingStatus.AiLoading
+                }
             )
         }
     ) { paddingValues ->
@@ -364,190 +511,317 @@ fun DetailScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
+                .padding(horizontal = 20.dp)
                 .verticalScroll(rememberScrollState())
         ) {
-            // Document Image Preview taking up top 60% of viewport height
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Image Preview Box with Crop Corner Markers
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .fillMaxHeight(0.6f)
-                    .height(380.dp)
-                    .padding(16.dp)
-                    .clip(RoundedCornerShape(16.dp))
+                    .height(340.dp)
+                    .clip(RoundedCornerShape(20.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant)
             ) {
-                if (state.document?.jpegUri != null) {
+                // Corner Crop Markers
+                CornerBracketsOverlay(
+                    color = MaterialTheme.colorScheme.primary,
+                    strokeWidth = 3.dp,
+                    bracketLength = 22.dp
+                )
+
+                // Image content
+                if (doc?.jpegUri != null) {
                     AsyncImage(
-                        model = state.document?.jpegUri,
+                        model = doc.jpegUri,
                         contentDescription = "Scanned Document",
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(16.dp)
+                            .clip(RoundedCornerShape(12.dp)),
                         contentScale = ContentScale.Fit
                     )
                 } else {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_pdf),
-                        contentDescription = null,
-                        modifier = Modifier.align(Alignment.Center),
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-
-            // PDF Document Ready Card
-            val pdfUriStr = state.document?.pdfUri
-            if (pdfUriStr != null) {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer
-                    ),
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp)
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_pdf),
-                                    contentDescription = "PDF Icon",
-                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    modifier = Modifier.height(28.dp)
-                                )
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Column {
-                                    Text(
-                                        text = "PDF Document",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer
-                                    )
-                                    val fileSizeText = remember(pdfUriStr, state.document?.timestamp) {
-                                        try {
-                                            val uri = Uri.parse(pdfUriStr)
-                                            if (uri.scheme == "file") {
-                                                val file = File(uri.path ?: "")
-                                                if (file.exists()) formatFileSize(file.length()) else null
-                                            } else null
-                                        } catch (e: Exception) {
-                                            null
-                                        }
-                                    }
-                                    if (fileSizeText != null) {
-                                        Text(
-                                            text = "Size: $fileSizeText",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.7f)
-                                        )
-                                    }
-                                }
-                            }
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_pdf),
+                            contentDescription = null,
+                            modifier = Modifier.size(64.dp),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
 
-                            Button(
-                                onClick = { onNavigateToPdfViewer(pdfUriStr) },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.secondary,
-                                    contentColor = MaterialTheme.colorScheme.onSecondary
-                                )
-                            ) {
-                                Text("Open")
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        OutlinedButton(
-                            onClick = { showCompressSheet = true },
-                            enabled = !state.isCompressing,
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                            )
-                        ) {
-                            if (state.isCompressing) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier
-                                        .height(18.dp)
-                                        .width(18.dp),
-                                    strokeWidth = 2.dp
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("Compressing PDF...")
-                            } else {
-                                Text("Compress PDF (Reduce Size)")
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        OutlinedButton(
-                            onClick = {
-                                val title = state.document?.title ?: "Document"
-                                downloadPdf(context, pdfUriStr, title)
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                            )
-                        ) {
-                            Text("📥 Download PDF")
-                        }
+                // Page count overlay badge at bottom-right inside preview box
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(16.dp),
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.75f)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Layers,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.surface,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = "1 / $pageCount",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.surface,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
             }
 
-            // AI Insights Container (Emphasized Material 3 Tertiary Container)
-            val doc = state.document
-            if (doc?.aiSummary != null || state.aiProcessingStatus !is AiProcessingStatus.Idle) {
-                Card(
+            Spacer(modifier = Modifier.height(20.dp))
+
+            // Document Title & Category Badge Row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = doc?.title ?: "Electricity Bill",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 26.sp,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+
+                val categoryText = when (doc?.categoryTag) {
+                    DocumentCategory.INVOICE -> "Utility / Paid"
+                    DocumentCategory.RECEIPT -> "Receipt / Paid"
+                    DocumentCategory.FORM -> "Tax Form"
+                    DocumentCategory.NOTE -> "Notes"
+                    DocumentCategory.OTHER -> "Utility / Paid"
+                    null -> "Utility / Paid"
+                }
+
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.clickable { showCategoryDialog = true }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .background(MaterialTheme.colorScheme.primary, CircleShape)
+                        )
+                        Text(
+                            text = categoryText,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // Month / Year Subtitle
+            Text(
+                text = monthYearStr,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.SemiBold
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Metadata info row (pages · PDF · size • Created time)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Description,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp)
+                )
+                Text(
+                    text = "$pageCount pages · PDF · $fileSizeStr",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = "•",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Icon(
+                    imageVector = Icons.Default.Schedule,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp)
+                )
+                Text(
+                    text = createdTimeStr,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Status chip: OCR Indexed / AI Analyzed
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.clickable {
+                    viewModel.handleIntent(DetailIntent.RunOcrAndAiAnalysis(context))
+                }
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.CheckCircle,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = if (doc?.aiSummary != null) "AI Analyzed" else "OCR Indexed",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // Action Buttons Row: Open PDF & Share
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                // Open PDF Button
+                Button(
+                    onClick = {
+                        val pdfUriStr = doc?.pdfUri
+                        if (pdfUriStr != null) {
+                            onNavigateToPdfViewer(pdfUriStr)
+                        } else {
+                            Toast.makeText(context, "No PDF file available", Toast.LENGTH_SHORT).show()
+                        }
+                    },
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
+                        .weight(1f)
+                        .height(52.dp),
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    )
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.OpenInNew,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Text(
+                            text = "Open PDF",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+
+                // Share Button
+                Button(
+                    onClick = {
+                        val pdfUriStr = doc?.pdfUri
+                        if (pdfUriStr != null) {
+                            sharePdf(context, pdfUriStr)
+                        } else {
+                            Toast.makeText(context, "No PDF available for sharing", Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(52.dp),
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Share,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Text(
+                            text = "Share",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+
+            // AI Insights Section (if available or loading)
+            if (doc?.aiSummary != null || state.aiProcessingStatus !is AiProcessingStatus.Idle) {
+                Spacer(modifier = Modifier.height(24.dp))
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                         contentColor = MaterialTheme.colorScheme.onTertiaryContainer
                     ),
                     shape = RoundedCornerShape(20.dp),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp)
-                    ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    text = "✨ AI Insights",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onTertiaryContainer
-                                )
-                            }
-
-                            val categoryName = when (val status = state.aiProcessingStatus) {
-                                is AiProcessingStatus.Success -> status.category
-                                else -> doc?.categoryTag?.name ?: "OTHER"
-                            }
-
+                            Text(
+                                text = "✨ AI Insights",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onTertiaryContainer
+                            )
                             AssistChip(
                                 onClick = {},
                                 label = {
                                     Text(
-                                        text = categoryName,
+                                        text = doc?.categoryTag?.displayName ?: "OTHER",
                                         style = MaterialTheme.typography.labelMedium
                                     )
                                 },
@@ -558,31 +832,27 @@ fun DetailScreen(
                             )
                         }
 
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
 
                         when (val status = state.aiProcessingStatus) {
                             AiProcessingStatus.OcrLoading -> {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     CircularProgressIndicator(
-                                        modifier = Modifier
-                                            .height(20.dp)
-                                            .width(20.dp),
+                                        modifier = Modifier.size(20.dp),
                                         strokeWidth = 2.dp
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text(text = "Performing ML Kit Text Extraction...")
+                                    Text(text = "Extracting text with OCR...")
                                 }
                             }
                             AiProcessingStatus.AiLoading -> {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     CircularProgressIndicator(
-                                        modifier = Modifier
-                                            .height(20.dp)
-                                            .width(20.dp),
+                                        modifier = Modifier.size(20.dp),
                                         strokeWidth = 2.dp
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text(text = "Analyzing with Gemini AI...")
+                                    Text(text = "Analyzing document with Gemini AI...")
                                 }
                             }
                             is AiProcessingStatus.Success -> {
@@ -612,31 +882,231 @@ fun DetailScreen(
                     }
                 }
             }
+
+            Spacer(modifier = Modifier.height(28.dp))
+
+            // More Section
+            Text(
+                text = "More",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant
+                ),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    // Rename
+                    MoreMenuItem(
+                        icon = Icons.Default.Edit,
+                        iconBg = MaterialTheme.colorScheme.primaryContainer,
+                        iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        title = "Rename",
+                        subtitle = "${(doc?.title ?: "Electricity_Bill").replace("\\s+".toRegex(), "_")}.pdf",
+                        onClick = {
+                            renameInput = doc?.title ?: ""
+                            showRenameDialog = true
+                        }
+                    )
+
+                    Divider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f), thickness = 1.dp)
+
+                    // Move
+                    MoreMenuItem(
+                        icon = Icons.Default.DriveFileMove,
+                        iconBg = MaterialTheme.colorScheme.primaryContainer,
+                        iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        title = "Move",
+                        subtitle = "My Documents / ${doc?.categoryTag?.displayName ?: "Utilities"}",
+                        onClick = { showCategoryDialog = true }
+                    )
+
+                    Divider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f), thickness = 1.dp)
+
+                    // Compress & Print
+                    MoreMenuItem(
+                        icon = Icons.Default.Print,
+                        iconBg = MaterialTheme.colorScheme.primaryContainer,
+                        iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        title = "Compress & Print",
+                        subtitle = if (state.isCompressing) "Compressing document..." else "Reduce size to 340 KB or send to printer",
+                        onClick = { showCompressSheet = true }
+                    )
+
+                    Divider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f), thickness = 1.dp)
+
+                    // Delete
+                    MoreMenuItem(
+                        icon = Icons.Default.Delete,
+                        iconBg = MaterialTheme.colorScheme.errorContainer,
+                        iconTint = MaterialTheme.colorScheme.onErrorContainer,
+                        title = "Delete",
+                        titleColor = MaterialTheme.colorScheme.error,
+                        subtitle = "Move to trash bin",
+                        trailingTint = MaterialTheme.colorScheme.error,
+                        onClick = { showDeleteDialog = true }
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(32.dp))
         }
     }
 }
 
-private fun openPdf(context: Context, pdfUriString: String) {
-    try {
-        val uri = Uri.parse(pdfUriString)
-        val contentUri = if (uri.scheme == "file") {
-            val file = File(uri.path ?: "")
-            FileProvider.getUriForFile(
-                context,
-                "${context.packageName}.provider",
-                file
+@Composable
+private fun CornerBracketsOverlay(
+    color: Color,
+    strokeWidth: Dp,
+    bracketLength: Dp
+) {
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        val strokePx = strokeWidth.toPx()
+        val lenPx = bracketLength.toPx()
+        val w = size.width
+        val h = size.height
+        val pad = 12.dp.toPx()
+
+        // Top-Left corner ┌
+        drawLine(color, Offset(pad, pad), Offset(pad + lenPx, pad), strokePx)
+        drawLine(color, Offset(pad, pad), Offset(pad, pad + lenPx), strokePx)
+
+        // Top-Right corner ┐
+        drawLine(color, Offset(w - pad, pad), Offset(w - pad - lenPx, pad), strokePx)
+        drawLine(color, Offset(w - pad, pad), Offset(w - pad, pad + lenPx), strokePx)
+
+        // Bottom-Left corner └
+        drawLine(color, Offset(pad, h - pad), Offset(pad + lenPx, h - pad), strokePx)
+        drawLine(color, Offset(pad, h - pad), Offset(pad, h - pad - lenPx), strokePx)
+
+        // Bottom-Right corner ┘
+        drawLine(color, Offset(w - pad, h - pad), Offset(w - pad - lenPx, h - pad), strokePx)
+        drawLine(color, Offset(w - pad, h - pad), Offset(w - pad, h - pad - lenPx), strokePx)
+    }
+}
+
+@Composable
+private fun MoreMenuItem(
+    icon: ImageVector,
+    iconBg: Color,
+    iconTint: Color,
+    title: String,
+    subtitle: String,
+    titleColor: Color = Color.Unspecified,
+    trailingTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .background(iconBg, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(22.dp)
             )
-        } else {
-            uri
         }
 
-        val intent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(contentUri, "application/pdf")
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        Spacer(modifier = Modifier.width(16.dp))
+
+        Column(
+            modifier = Modifier.weight(1f)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = if (titleColor != Color.Unspecified) titleColor else MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
-        context.startActivity(Intent.createChooser(intent, "Open PDF"))
+
+        Icon(
+            imageVector = Icons.Default.ChevronRight,
+            contentDescription = null,
+            tint = trailingTint,
+            modifier = Modifier.size(20.dp)
+        )
+    }
+}
+
+private fun getPdfPageCount(context: Context, pdfUriString: String?): Int {
+    if (pdfUriString == null) return 1
+    return try {
+        val uri = Uri.parse(pdfUriString)
+        val pfd: ParcelFileDescriptor? = if (uri.scheme == "file") {
+            val file = File(uri.path ?: "")
+            if (file.exists()) ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY) else null
+        } else {
+            context.contentResolver.openFileDescriptor(uri, "r")
+        }
+        pfd?.use { descriptor ->
+            val renderer = PdfRenderer(descriptor)
+            val count = renderer.pageCount
+            renderer.close()
+            count
+        } ?: 1
     } catch (e: Exception) {
-        Toast.makeText(context, "Unable to open PDF: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+        1
+    }
+}
+
+private fun getFileSizeString(context: Context, pdfUriString: String?): String {
+    if (pdfUriString == null) return "1.2 MB"
+    return try {
+        val uri = Uri.parse(pdfUriString)
+        if (uri.scheme == "file") {
+            val file = File(uri.path ?: "")
+            if (file.exists()) formatFileSize(file.length()) else "1.2 MB"
+        } else {
+            context.contentResolver.openFileDescriptor(uri, "r")?.use { pfd ->
+                formatFileSize(pfd.statSize)
+            } ?: "1.2 MB"
+        }
+    } catch (e: Exception) {
+        "1.2 MB"
+    }
+}
+
+private fun formatFileSize(sizeBytes: Long): String {
+    return when {
+        sizeBytes < 1024 -> "$sizeBytes B"
+        sizeBytes < 1024 * 1024 -> String.format(Locale.getDefault(), "%.1f KB", sizeBytes / 1024.0)
+        else -> String.format(Locale.getDefault(), "%.1f MB", sizeBytes / (1024.0 * 1024.0))
+    }
+}
+
+private fun formatCreatedTime(timestamp: Long): String {
+    val date = Date(timestamp)
+    val isToday = android.text.format.DateUtils.isToday(timestamp)
+    val timeFormat = SimpleDateFormat("h:mm a", Locale.getDefault())
+    return if (isToday) {
+        "Created today, ${timeFormat.format(date)}"
+    } else {
+        val dateFormat = SimpleDateFormat("MMM d, h:mm a", Locale.getDefault())
+        "Created ${dateFormat.format(date)}"
     }
 }
 
@@ -662,75 +1132,6 @@ private fun sharePdf(context: Context, pdfUriString: String) {
         context.startActivity(Intent.createChooser(shareIntent, "Share Document PDF"))
     } catch (e: Exception) {
         Toast.makeText(context, "Unable to share PDF: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
-    }
-}
-
-@Composable
-fun HorizontalFloatingToolbar(
-    onDelete: () -> Unit,
-    onShare: () -> Unit,
-    onRunAi: () -> Unit,
-    isLoading: Boolean
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(50.dp),
-    ) {
-        Row(
-            modifier = Modifier
-                .padding(horizontal = 12.dp, vertical = 8.dp)
-                .fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onDelete) {
-                Icon(
-                    imageVector = Icons.Default.Delete,
-                    contentDescription = "Delete Document",
-                    tint = MaterialTheme.colorScheme.error
-                )
-            }
-
-            IconButton(onClick = onShare) {
-                Icon(
-                    imageVector = Icons.Default.Share,
-                    contentDescription = "Share PDF",
-                    tint = MaterialTheme.colorScheme.primary
-                )
-            }
-
-            Button(
-                onClick = onRunAi,
-                enabled = !isLoading,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.tertiary,
-                    contentColor = MaterialTheme.colorScheme.onTertiary
-                ),
-                shape = RoundedCornerShape(20.dp)
-            ) {
-                if (isLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier
-                            .height(16.dp)
-                            .width(16.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onTertiary
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Processing...")
-                } else {
-                    Text("✨ Run AI Analysis")
-                }
-            }
-        }
-    }
-}
-
-private fun formatFileSize(sizeBytes: Long): String {
-    return when {
-        sizeBytes < 1024 -> "$sizeBytes B"
-        sizeBytes < 1024 * 1024 -> String.format(Locale.getDefault(), "%.1f KB", sizeBytes / 1024.0)
-        else -> String.format(Locale.getDefault(), "%.1f MB", sizeBytes / (1024.0 * 1024.0))
     }
 }
 
@@ -777,5 +1178,64 @@ private fun downloadPdf(context: Context, pdfUriString: String, documentTitle: S
         }
     } catch (e: Exception) {
         Toast.makeText(context, "Download failed: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+    }
+}
+
+private fun printPdf(context: Context, pdfUriString: String?, documentTitle: String) {
+    if (pdfUriString == null) {
+        Toast.makeText(context, "No PDF file available to print", Toast.LENGTH_SHORT).show()
+        return
+    }
+    try {
+        val printManager = context.getSystemService(Context.PRINT_SERVICE) as? android.print.PrintManager
+        if (printManager == null) {
+            Toast.makeText(context, "Printing not supported on this device", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val uri = Uri.parse(pdfUriString)
+        val file = if (uri.scheme == "file") File(uri.path ?: "") else null
+        if (file != null && file.exists()) {
+            val printAdapter = object : android.print.PrintDocumentAdapter() {
+                override fun onLayout(
+                    oldAttributes: android.print.PrintAttributes?,
+                    newAttributes: android.print.PrintAttributes?,
+                    cancellationSignal: android.os.CancellationSignal?,
+                    callback: LayoutResultCallback?,
+                    extras: android.os.Bundle?
+                ) {
+                    if (cancellationSignal?.isCanceled == true) {
+                        callback?.onLayoutCancelled()
+                        return
+                    }
+                    val builder = android.print.PrintDocumentInfo.Builder("${documentTitle}.pdf")
+                        .setContentType(android.print.PrintDocumentInfo.CONTENT_TYPE_DOCUMENT)
+                        .setPageCount(android.print.PrintDocumentInfo.PAGE_COUNT_UNKNOWN)
+                    callback?.onLayoutFinished(builder.build(), true)
+                }
+
+                override fun onWrite(
+                    pages: Array<out android.print.PageRange>?,
+                    destination: ParcelFileDescriptor?,
+                    cancellationSignal: android.os.CancellationSignal?,
+                    callback: WriteResultCallback?
+                ) {
+                    try {
+                        file.inputStream().use { input ->
+                            FileOutputStream(destination?.fileDescriptor).use { output ->
+                                input.copyTo(output)
+                            }
+                        }
+                        callback?.onWriteFinished(arrayOf(android.print.PageRange.ALL_PAGES))
+                    } catch (e: Exception) {
+                        callback?.onWriteFailed(e.message)
+                    }
+                }
+            }
+            printManager.print(documentTitle, printAdapter, null)
+        } else {
+            Toast.makeText(context, "PDF file not found for printing", Toast.LENGTH_SHORT).show()
+        }
+    } catch (e: Exception) {
+        Toast.makeText(context, "Print failed: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
     }
 }

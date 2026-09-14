@@ -20,6 +20,7 @@ interface DocuMindRepository {
     fun getDocumentById(id: String): Flow<DocumentEntity?>
     suspend fun saveScannedDocument(jpegUri: Uri?, pdfUri: Uri?, title: String, context: Context): String
     suspend fun updateDocumentTitle(documentId: String, newTitle: String)
+    suspend fun updateDocumentCategory(documentId: String, newCategory: com.kaushalvasava.apps.documind.data.local.entity.DocumentCategory)
     suspend fun extractTextFromImage(documentId: String, context: Context): Result<String>
     suspend fun analyzeDocumentWithGemini(documentId: String): Result<Pair<String, String>>
     suspend fun deleteDocument(document: DocumentEntity)

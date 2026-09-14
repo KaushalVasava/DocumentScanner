@@ -1,14 +1,16 @@
 package com.kaushalvasava.apps.documind.ui.screen
 
-import  androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.List
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -28,7 +30,9 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun MainScreen(
     onNavigateToDetail: (String) -> Unit,
-    onNavigateToSearch: () -> Unit
+    onNavigateToSearch: () -> Unit,
+    isDynamicColor: Boolean = false,
+    onDynamicColorToggle: (Boolean) -> Unit = {}
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
 
@@ -40,7 +44,7 @@ fun MainScreen(
                 contentColor = MaterialTheme.colorScheme.onSurface,
                 tonalElevation = 0.dp
             ) {
-                // Tab 1: Home
+                // Tab 0: Home
                 NavigationBarItem(
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
@@ -65,20 +69,45 @@ fun MainScreen(
                     )
                 )
 
-                // Tab 2: Files
+                // Tab 1: Documents
                 NavigationBarItem(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
                     icon = {
                         Icon(
-                            imageVector = if (selectedTab == 1) Icons.Filled.List else Icons.Outlined.List,
-                            contentDescription = "Files"
+                            imageVector = if (selectedTab == 1) Icons.Filled.Description else Icons.Outlined.Description,
+                            contentDescription = "Documents"
                         )
                     },
                     label = {
                         Text(
-                            text = "Files",
+                            text = "Documents",
                             fontWeight = if (selectedTab == 1) FontWeight.Bold else FontWeight.Normal
+                        )
+                    },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        indicatorColor = MaterialTheme.colorScheme.secondaryContainer
+                    )
+                )
+
+                // Tab 2: Settings
+                NavigationBarItem(
+                    selected = selectedTab == 2,
+                    onClick = { selectedTab = 2 },
+                    icon = {
+                        Icon(
+                            imageVector = if (selectedTab == 2) Icons.Filled.Settings else Icons.Outlined.Settings,
+                            contentDescription = "Settings"
+                        )
+                    },
+                    label = {
+                        Text(
+                            text = "Settings",
+                            fontWeight = if (selectedTab == 2) FontWeight.Bold else FontWeight.Normal
                         )
                     },
                     colors = NavigationBarItemDefaults.colors(
@@ -100,11 +129,18 @@ fun MainScreen(
             when (selectedTab) {
                 0 -> HomeScreen(
                     onNavigateToDetail = onNavigateToDetail,
-                    onNavigateToSearch = onNavigateToSearch
+                    onNavigateToSearch = onNavigateToSearch,
+                    onNavigateToSettings = { selectedTab = 2 }
                 )
                 1 -> FilesScreen(
                     onNavigateToDetail = onNavigateToDetail,
-                    onNavigateToSearch = onNavigateToSearch
+                    onNavigateToSearch = onNavigateToSearch,
+                    onNavigateToSettings = { selectedTab = 2 }
+                )
+                2 -> SettingsScreen(
+                    onNavigateBack = { selectedTab = 0 },
+                    isDynamicColor = isDynamicColor,
+                    onDynamicColorToggle = onDynamicColorToggle
                 )
             }
         }

@@ -1,11 +1,12 @@
 package com.kaushalvasava.apps.documind.ui.screen
 
+import android.content.Context
 import android.content.Intent
+import android.graphics.pdf.PdfRenderer
 import android.net.Uri
+import android.os.ParcelFileDescriptor
 import android.text.format.DateUtils
 import android.widget.Toast
-import androidx.core.content.FileProvider
-import java.io.File
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -26,35 +27,32 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.FileProvider
 import coil.compose.AsyncImage
 import com.kaushalvasava.apps.documind.R
 import com.kaushalvasava.apps.documind.data.local.entity.DocumentCategory
 import com.kaushalvasava.apps.documind.data.local.entity.DocumentEntity
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -67,6 +65,8 @@ fun DocumentListCard(
     onDelete: (() -> Unit)? = null,
     onShare: (() -> Unit)? = null
 ) {
+    val context = LocalContext.current
+
     val formattedDate = remember(document.timestamp) {
         val date = Date(document.timestamp)
         val timeSdf = SimpleDateFormat("h:mm a", Locale.getDefault())
@@ -77,6 +77,12 @@ fun DocumentListCard(
             dateSdf.format(date)
         }
     }
+
+    val pageCount = remember(document.pdfUri) {
+        getPdfPageCount(context, document.pdfUri)
+    }
+
+    val pageText = if (pageCount > 1) "$pageCount pages" else "1 page"
 
     Card(
         modifier = Modifier
@@ -156,7 +162,7 @@ fun DocumentListCard(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = "$formattedDate • 1 page",
+                    text = "$formattedDate • $pageText",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp
@@ -197,7 +203,6 @@ fun DocumentListCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(0.dp)
             ) {
-                val context = androidx.compose.ui.platform.LocalContext.current
                 IconButton(
                     onClick = {
                         if (onShare != null) {
@@ -236,7 +241,28 @@ fun DocumentListCard(
     }
 }
 
-private fun sharePdf(context: android.content.Context, pdfUriString: String) {
+private fun getPdfPageCount(context: Context, pdfUriString: String?): Int {
+    if (pdfUriString.isNullOrBlank()) return 1
+    return try {
+        val uri = Uri.parse(pdfUriString)
+        val pfd: ParcelFileDescriptor? = if (uri.scheme == "file") {
+            val file = File(uri.path ?: "")
+            if (file.exists()) ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY) else null
+        } else {
+            context.contentResolver.openFileDescriptor(uri, "r")
+        }
+        pfd?.use { descriptor ->
+            val renderer = PdfRenderer(descriptor)
+            val count = renderer.pageCount
+            renderer.close()
+            count
+        } ?: 1
+    } catch (e: Exception) {
+        1
+    }
+}
+
+private fun sharePdf(context: Context, pdfUriString: String) {
     try {
         val uri = Uri.parse(pdfUriString)
         val contentUri = if (uri.scheme == "file") {

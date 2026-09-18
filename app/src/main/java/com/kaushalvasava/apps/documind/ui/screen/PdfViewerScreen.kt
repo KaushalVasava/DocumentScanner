@@ -65,8 +65,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.pdf.ExperimentalPdfApi
@@ -88,6 +89,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.io.File
+import com.kaushalvasava.apps.documind.R
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
@@ -217,7 +219,7 @@ fun PdfViewerScreen(
             } catch (e: CancellationException) {
                 // Job cancelled by new search or query clear; ignore
             } catch (e: Exception) {
-                Toast.makeText(context, "Search error: ${e.message}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(R.string.search_error, e.message), Toast.LENGTH_SHORT).show()
             } finally {
                 isSearching = false
             }
@@ -239,7 +241,7 @@ fun PdfViewerScreen(
                                     searchQuery = it
                                     performSearch(it)
                                 },
-                                placeholder = { Text("Search in PDF...") },
+                                placeholder = { Text(stringResource(R.string.search_in_pdf)) },
                                 singleLine = true,
                                 modifier = Modifier
                                     .weight(1f)
@@ -402,7 +404,7 @@ fun PdfViewerScreen(
                                     onDismissRequest = { showMenu = false }
                                 ) {
                                     DropdownMenuItem(
-                                        text = { Text("Download / Save PDF") },
+                                        text = { Text(stringResource(R.string.download_save_pdf)) },
                                         leadingIcon = {
                                             Text(
                                                 text = "📥",
@@ -614,7 +616,7 @@ private fun printPdf(context: Context, pdfUri: Uri) {
     try {
         val printManager = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager
         if (printManager == null) {
-            Toast.makeText(context, "Printing service not available", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.printing_service_not_available), Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -662,7 +664,7 @@ private fun printPdf(context: Context, pdfUri: Uri) {
 
         printManager.print(jobName, printAdapter, PrintAttributes.Builder().build())
     } catch (e: Exception) {
-        Toast.makeText(context, "Failed to print: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.print_failed, e.localizedMessage), Toast.LENGTH_SHORT).show()
     }
 }
 
@@ -686,7 +688,7 @@ private fun sharePdf(context: Context, pdfUri: Uri) {
         }
         context.startActivity(Intent.createChooser(shareIntent, "Share PDF"))
     } catch (e: Exception) {
-        Toast.makeText(context, "Unable to share PDF: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.unable_to_share_pdf, e.localizedMessage), Toast.LENGTH_SHORT).show()
     }
 }
 
@@ -708,9 +710,9 @@ private fun downloadPdfFile(context: Context, pdfUri: Uri) {
                         input.copyTo(output)
                     }
                 }
-                Toast.makeText(context, "PDF saved to Downloads folder", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, context.getString(R.string.pdf_saved_to_downloads_folder), Toast.LENGTH_LONG).show()
             } else {
-                Toast.makeText(context, "Failed to save PDF", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(R.string.failed_to_save_pdf), Toast.LENGTH_SHORT).show()
             }
         } else {
             val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
@@ -721,9 +723,9 @@ private fun downloadPdfFile(context: Context, pdfUri: Uri) {
                     input.copyTo(output)
                 }
             }
-            Toast.makeText(context, "PDF saved to Downloads folder", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, context.getString(R.string.pdf_saved_to_downloads_folder), Toast.LENGTH_LONG).show()
         }
     } catch (e: Exception) {
-        Toast.makeText(context, "Download failed: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.download_failed, e.localizedMessage), Toast.LENGTH_SHORT).show()
     }
 }

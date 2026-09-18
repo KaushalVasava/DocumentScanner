@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -20,22 +19,32 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.kaushalvasava.apps.documind.ui.review.ReviewViewModel
+import com.kaushalvasava.apps.documind.ui.review.ScanDraftHolder
 import com.kaushalvasava.apps.documind.ui.screen.DetailScreen
 import com.kaushalvasava.apps.documind.ui.screen.MainScreen
 import com.kaushalvasava.apps.documind.ui.screen.PdfViewerScreen
+import com.kaushalvasava.apps.documind.ui.screen.ReorderPagesScreen
+import com.kaushalvasava.apps.documind.ui.screen.ReviewScreen
 import com.kaushalvasava.apps.documind.ui.screen.SearchScreen
 import com.kaushalvasava.apps.documind.ui.screen.SettingsScreen
 import com.kaushalvasava.apps.documind.ui.theme.DocumentScannerTheme
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
+import androidx.appcompat.app.AppCompatActivity
 
 @AndroidEntryPoint
-class MainActivity : ComponentActivity() {
-    // State to hold the PDF Uri
+class MainActivity : AppCompatActivity() {
+
+
+    @Inject
+    lateinit var scanDraftHolder: ScanDraftHolder
+
     private var pdfUri = mutableStateOf<Uri?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Check the intent when the app is first created
         handleIntent(intent)
 
         setContent {
@@ -53,6 +62,7 @@ class MainActivity : ComponentActivity() {
                         })
                     } else {
                         DocuMindAppNavigation(
+                            scanDraftHolder = scanDraftHolder,
                             isDynamicColor = isDynamicColor,
                             onDynamicColorToggle = { enabled ->
                                 isDynamicColor = enabled
@@ -65,7 +75,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    // Handle new intents if the app is already open in the background (because of singleTop)
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleIntent(intent)
@@ -73,7 +82,6 @@ class MainActivity : ComponentActivity() {
 
     private fun handleIntent(intent: Intent?) {
         if (intent?.action == Intent.ACTION_VIEW && intent.type == "application/pdf") {
-            // Extract the URI from the intent data
             pdfUri.value = intent.data
         }
     }
@@ -81,6 +89,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun DocuMindAppNavigation(
+    scanDraftHolder: ScanDraftHolder,
     isDynamicColor: Boolean = false,
     onDynamicColorToggle: (Boolean) -> Unit = {}
 ) {
@@ -98,8 +107,34 @@ fun DocuMindAppNavigation(
                 onNavigateToSearch = {
                     navController.navigate("search")
                 },
+                onNavigateToReview = {
+                    navController.navigate("review")
+                },
+                scanDraftHolder = scanDraftHolder,
                 isDynamicColor = isDynamicColor,
                 onDynamicColorToggle = onDynamicColorToggle
+            )
+        }
+        composable("review") {
+            ReviewScreen(
+                onNavigateBack = {
+                    navController.popBackStack()
+                },
+                onNavigateToReorder = {
+                    navController.navigate("reorder_pages")
+                }
+            )
+        }
+        composable("reorder_pages") { backStackEntry ->
+            val parentEntry = remember(backStackEntry) {
+                navController.getBackStackEntry("review")
+            }
+            val reviewViewModel: ReviewViewModel = hiltViewModel(parentEntry)
+            ReorderPagesScreen(
+                onNavigateBack = {
+                    navController.popBackStack()
+                },
+                viewModel = reviewViewModel
             )
         }
         composable("search") {

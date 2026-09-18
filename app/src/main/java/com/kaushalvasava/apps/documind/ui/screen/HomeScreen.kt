@@ -1,7 +1,6 @@
 package com.kaushalvasava.apps.documind.ui.screen
 
 import android.app.Activity
-import android.net.Uri
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -25,16 +24,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -65,6 +60,7 @@ import com.kaushalvasava.apps.documind.ui.components.ClickableSearchBar
 import com.kaushalvasava.apps.documind.ui.home.HomeEffect
 import com.kaushalvasava.apps.documind.ui.home.HomeIntent
 import com.kaushalvasava.apps.documind.ui.home.HomeViewModel
+import com.kaushalvasava.apps.documind.ui.review.ScanDraftHolder
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -75,14 +71,14 @@ fun HomeScreen(
     onNavigateToDetail: (String) -> Unit,
     onNavigateToSearch: () -> Unit,
     onNavigateToSettings: (() -> Unit)? = null,
+    onNavigateToReview: () -> Unit = {},
+    scanDraftHolder: ScanDraftHolder = hiltViewModel<HomeViewModel>().let { remember { ScanDraftHolder() } },
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
     val context = LocalContext.current
     val activity = context as? Activity
 
-    var pendingScanUris by remember { mutableStateOf<Pair<Uri?, Uri?>?>(null) }
-    var documentTitleInput by remember { mutableStateOf("") }
     var selectedCategoryFilter by remember { mutableStateOf<DocumentCategory?>(null) }
 
     val options = remember {
@@ -101,11 +97,15 @@ fun HomeScreen(
     ) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
             val scanningResult = GmsDocumentScanningResult.fromActivityResultIntent(result.data)
-            val jpegUri = scanningResult?.pages?.firstOrNull()?.imageUri
+            val pageUris = scanningResult?.pages?.map { it.imageUri } ?: emptyList()
             val pdfUri = scanningResult?.pdf?.uri
             val timeStamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
-            documentTitleInput = "Doc_$timeStamp"
-            pendingScanUris = Pair(jpegUri, pdfUri)
+            val defaultTitle = "Doc_$timeStamp"
+
+            if (pageUris.isNotEmpty()) {
+                scanDraftHolder.setDraft(pageUris, pdfUri, defaultTitle)
+                onNavigateToReview()
+            }
         }
     }
 
@@ -124,57 +124,6 @@ fun HomeScreen(
                 ).show()
             }
         }
-    }
-
-    if (pendingScanUris != null) {
-        AlertDialog(
-            onDismissRequest = { pendingScanUris = null },
-            title = { Text("Name Scanned Document") },
-            text = {
-                Column {
-                    Text(
-                        text = "Customize the name for your document before saving:",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    OutlinedTextField(
-                        value = documentTitleInput,
-                        onValueChange = { documentTitleInput = it },
-                        label = { Text("Document Title") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        val (jpegUri, pdfUri) = pendingScanUris!!
-                        val timeStamp =
-                            SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
-                        val finalTitle = documentTitleInput.trim().ifEmpty { "Doc_$timeStamp" }
-                        viewModel.handleIntent(
-                            HomeIntent.OnScanSuccess(
-                                jpegUri,
-                                pdfUri,
-                                finalTitle,
-                                context
-                            )
-                        )
-                        pendingScanUris = null
-                    }
-                ) {
-                    Text("Save Document")
-                }
-            },
-            dismissButton = {
-                OutlinedButton(
-                    onClick = { pendingScanUris = null }
-                ) {
-                    Text("Cancel")
-                }
-            }
-        )
     }
 
     val displayedDocuments = remember(state.documents, selectedCategoryFilter) {
@@ -234,7 +183,7 @@ fun HomeScreen(
                 // 3. Section Header: "Recent Scans"
                 item {
                     Text(
-                        text = "Recent Scans",
+                        text = stringResource(R.string.recent_scans),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier
@@ -264,13 +213,13 @@ fun HomeScreen(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
-                                text = "No Scanned Documents",
+                                text = stringResource(R.string.no_documents),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = "Tap 'Scan' to scan your first receipt, invoice, or tax form.",
+                                text = stringResource(R.string.no_documents_desc),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -322,11 +271,11 @@ fun HomeScreen(
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_camera),
-                    contentDescription = "Scan",
+                    contentDescription = stringResource(R.string.scan),
                     modifier = Modifier.size(20.dp)
                 )
                 Text(
-                    text = "Scan",
+                    text = stringResource(R.string.scan),
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp
                 )

@@ -28,9 +28,9 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
-import java.io.ByteArrayOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -63,9 +63,12 @@ class DocuMindRepositoryImpl @Inject constructor(
         val finalTitle = title.trim().ifEmpty { "Doc_$timeStampStr" }
 
         val savedJpegUri = jpegUri?.let { copyToInternalStorage(context, it, "doc_$newId.jpg") }
-        val savedPdfUri = pdfUri?.let { copyToInternalStorage(context, it, "doc_$newId.pdf") }
+        val savedPdfUri = if (jpegUri != null) {
+            compilePagesToPdf(context, listOf(jpegUri), "doc_$newId.pdf")
+        } else {
+            pdfUri?.let { copyToInternalStorage(context, it, "doc_$newId.pdf") }
+        }
 
-        // Run automatic local ML Kit OCR & Auto-Categorization upon scan completion
         var rawOcrText: String? = null
         var category = DocumentCategory.OTHER
         var aiSummary: String? = null
@@ -98,7 +101,6 @@ class DocuMindRepositoryImpl @Inject constructor(
         )
         documentDao.insert(entity)
 
-        // Try Gemini cloud analysis if OCR text was extracted
         if (!rawOcrText.isNullOrEmpty()) {
             try {
                 analyzeDocumentWithGemini(newId)
@@ -108,6 +110,176 @@ class DocuMindRepositoryImpl @Inject constructor(
         }
 
         newId
+    }
+
+    override suspend fun saveMultiPageDocument(
+        pageUris: List<Uri>,
+        pdfUri: Uri?,
+        title: String,
+        category: DocumentCategory,
+        tags: List<String>,
+        context: Context
+    ): String = withContext(ioDispatcher) {
+        val newId = UUID.randomUUID().toString()
+        val timeStampStr = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
+        val finalTitle = title.trim().ifEmpty { "Doc_$timeStampStr" }
+
+        val firstPageUri = pageUris.firstOrNull()
+        val savedJpegUri = firstPageUri?.let { copyToInternalStorage(context, it, "doc_$newId.jpg") }
+
+        // Compile multi-page PDF using downsampling and optimized compression
+        val savedPdfUri = if (pageUris.isNotEmpty()) {
+            compilePagesToPdf(context, pageUris, "doc_$newId.pdf")
+        } else if (pdfUri != null) {
+            copyToInternalStorage(context, pdfUri, "doc_$newId.pdf")
+        } else {
+            null
+        }
+
+        var rawOcrText: String? = null
+        var inferredCategory = category
+        var aiSummary: String? = null
+
+        if (savedJpegUri != null) {
+            try {
+                val inputImage = InputImage.fromFilePath(context, savedJpegUri)
+                val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+                val visionText = recognizer.process(inputImage).awaitTask()
+                rawOcrText = visionText.text
+
+                if (!rawOcrText.isNullOrEmpty()) {
+                    if (category == DocumentCategory.OTHER) {
+                        inferredCategory = inferCategoryFromText(rawOcrText)
+                    }
+                    aiSummary = generateFallbackSummary(rawOcrText, inferredCategory)
+                }
+            } catch (e: Exception) {
+                Log.e("DocuMindRepository", "Automatic OCR extraction failed: ${e.message}", e)
+            }
+        }
+
+        val entity = DocumentEntity(
+            id = newId,
+            title = finalTitle,
+            pdfUri = savedPdfUri?.toString(),
+            jpegUri = savedJpegUri?.toString(),
+            rawOcrText = rawOcrText,
+            aiSummary = aiSummary,
+            categoryTag = inferredCategory,
+            timestamp = System.currentTimeMillis()
+        )
+        documentDao.insert(entity)
+
+        if (!rawOcrText.isNullOrEmpty()) {
+            try {
+                analyzeDocumentWithGemini(newId)
+            } catch (e: Exception) {
+                Log.w("DocuMindRepository", "Background Gemini analysis failed, retaining local category $inferredCategory")
+            }
+        }
+
+        newId
+    }
+
+    /**
+     * Compiles pages to PDF using smart `inSampleSize` downsampling and optimized JPEG encoding.
+     * Keeps text and image details razor-sharp while reducing file size down to ~200KB per page.
+     */
+    private fun compilePagesToPdf(context: Context, pageUris: List<Uri>, fileName: String): Uri {
+        return try {
+            val scansDir = File(context.filesDir, "scans").apply { if (!exists()) mkdirs() }
+            val destFile = File(scansDir, fileName)
+
+            val pdfDocument = PdfDocument()
+            pageUris.forEachIndexed { index, pageUri ->
+                val bitmap = decodeSampledBitmap(context, pageUri, maxDimension = 1200) ?: return@forEachIndexed
+
+                // Compress bitmap with 75% JPEG quality for optimal text legibility and small file size
+                val stream = ByteArrayOutputStream()
+                bitmap.compress(Bitmap.CompressFormat.JPEG, 75, stream)
+                val jpegBytes = stream.toByteArray()
+                bitmap.recycle()
+
+                val compressedBitmap = BitmapFactory.decodeByteArray(jpegBytes, 0, jpegBytes.size) ?: return@forEachIndexed
+
+                val pageInfo = PdfDocument.PageInfo.Builder(
+                    compressedBitmap.width,
+                    compressedBitmap.height,
+                    index + 1
+                ).create()
+                val pdfPage = pdfDocument.startPage(pageInfo)
+                val destRect = android.graphics.Rect(0, 0, compressedBitmap.width, compressedBitmap.height)
+                pdfPage.canvas.drawBitmap(compressedBitmap, null, destRect, null)
+                pdfDocument.finishPage(pdfPage)
+                compressedBitmap.recycle()
+            }
+
+            FileOutputStream(destFile).use { output ->
+                pdfDocument.writeTo(output)
+            }
+            pdfDocument.close()
+
+            Uri.fromFile(destFile)
+        } catch (e: Exception) {
+            Log.e("DocuMindRepository", "Failed to compile pages to PDF", e)
+            Uri.EMPTY
+        }
+    }
+
+    /**
+     * Decodes bitmap with smart `inSampleSize` downsampling and caps maximum page dimension.
+     */
+    private fun decodeSampledBitmap(context: Context, uri: Uri, maxDimension: Int = 1200): Bitmap? {
+        return try {
+            val options = BitmapFactory.Options().apply {
+                inJustDecodeBounds = true
+            }
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                BitmapFactory.decodeStream(input, null, options)
+            }
+
+            if (options.outWidth <= 0 || options.outHeight <= 0) return null
+
+            options.inSampleSize = calculateInSampleSize(options, maxDimension, maxDimension)
+            options.inJustDecodeBounds = false
+            options.inPreferredConfig = Bitmap.Config.RGB_565
+
+            val sampledBitmap = context.contentResolver.openInputStream(uri)?.use { input ->
+                BitmapFactory.decodeStream(input, null, options)
+            } ?: return null
+
+            val maxDim = maxOf(sampledBitmap.width, sampledBitmap.height)
+            if (maxDim > maxDimension) {
+                val scale = maxDimension.toFloat() / maxDim
+                val scaledW = (sampledBitmap.width * scale).toInt().coerceAtLeast(1)
+                val scaledH = (sampledBitmap.height * scale).toInt().coerceAtLeast(1)
+                val scaledBitmap = Bitmap.createScaledBitmap(sampledBitmap, scaledW, scaledH, true)
+                if (scaledBitmap != sampledBitmap) {
+                    sampledBitmap.recycle()
+                }
+                scaledBitmap
+            } else {
+                sampledBitmap
+            }
+        } catch (e: Exception) {
+            Log.e("DocuMindRepository", "Failed to decode sampled bitmap from $uri", e)
+            null
+        }
+    }
+
+    private fun calculateInSampleSize(options: BitmapFactory.Options, reqWidth: Int, reqHeight: Int): Int {
+        val (height: Int, width: Int) = options.outHeight to options.outWidth
+        var inSampleSize = 1
+
+        if (height > reqHeight || width > reqWidth) {
+            val halfHeight: Int = height / 2
+            val halfWidth: Int = width / 2
+
+            while (halfHeight / inSampleSize >= reqHeight && halfWidth / inSampleSize >= reqWidth) {
+                inSampleSize *= 2
+            }
+        }
+        return inSampleSize
     }
 
     override suspend fun updateDocumentTitle(documentId: String, newTitle: String) = withContext(ioDispatcher) {
@@ -270,9 +442,9 @@ class DocuMindRepositoryImpl @Inject constructor(
 
             val oldSize = file.length()
 
-            val jpegQuality = when (qualityMode) {
-                QualityMode.MAINTAIN_QUALITY -> 80
-                QualityMode.WITHOUT_MAINTAINING_QUALITY -> 40
+            val (jpegQuality, maxDimension) = when (qualityMode) {
+                QualityMode.MAINTAIN_QUALITY -> 75 to 1200
+                QualityMode.WITHOUT_MAINTAINING_QUALITY -> 50 to 900
             }
 
             val scaleFactor = when (compressionTarget) {
@@ -303,10 +475,14 @@ class DocuMindRepositoryImpl @Inject constructor(
                 val originalWidth = page.width
                 val originalHeight = page.height
 
-                val scaledWidth = (originalWidth * scaleFactor).toInt().coerceAtLeast(100)
-                val scaledHeight = (originalHeight * scaleFactor).toInt().coerceAtLeast(100)
+                val targetMax = (maxDimension * scaleFactor).toInt().coerceAtLeast(600)
+                val currentMax = maxOf(originalWidth, originalHeight)
+                val scale = if (currentMax > targetMax) targetMax.toFloat() / currentMax else 1.0f
 
-                val bitmap = Bitmap.createBitmap(scaledWidth, scaledHeight, Bitmap.Config.ARGB_8888)
+                val scaledWidth = (originalWidth * scale).toInt().coerceAtLeast(100)
+                val scaledHeight = (originalHeight * scale).toInt().coerceAtLeast(100)
+
+                val bitmap = Bitmap.createBitmap(scaledWidth, scaledHeight, Bitmap.Config.RGB_565)
                 page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
                 page.close()
 
@@ -316,10 +492,10 @@ class DocuMindRepositoryImpl @Inject constructor(
                 bitmap.recycle()
 
                 val compressedBitmap = BitmapFactory.decodeByteArray(jpegBytes, 0, jpegBytes.size)
-                val pageInfo = PdfDocument.PageInfo.Builder(originalWidth, originalHeight, i + 1).create()
+                val pageInfo = PdfDocument.PageInfo.Builder(scaledWidth, scaledHeight, i + 1).create()
                 val pdfPage = pdfDocument.startPage(pageInfo)
 
-                val destRect = android.graphics.Rect(0, 0, originalWidth, originalHeight)
+                val destRect = android.graphics.Rect(0, 0, scaledWidth, scaledHeight)
                 pdfPage.canvas.drawBitmap(compressedBitmap, null, destRect, null)
 
                 pdfDocument.finishPage(pdfPage)

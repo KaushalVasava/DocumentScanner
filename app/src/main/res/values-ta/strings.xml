@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DocuMind</string>
+    <string name="scan">ஸ்கேன்</string>
+    <string name="home">முகப்பு</string>
+    <string name="documents">ஆவணங்கள்</string>
+    <string name="settings">அமைப்புகள்</string>
+    <string name="search">தேடு</string>
+    <string name="search_placeholder">ஸ்கேன்கள், உரை அல்லது ரசீதுகளைத் தேடுக…</string>
+    <string name="recent_scans">சமீபத்திய ஸ்கேன்கள்</string>
+    <string name="no_documents">ஸ்கேன் செய்யப்பட்ட ஆவணங்கள் இல்லை</string>
+    <string name="no_documents_desc">உங்கள் முதல் ரசீது, விலைப்பட்டியல் அல்லது வரி படிவத்தை ஸ்கேன் செய்ய \'ஸ்கேன்\' என்பதைத் தட்டவும்.</string>
+    <string name="cancel">ரத்துசெய்</string>
+    <string name="done">முடிந்தது</string>
+    <string name="save">சேமி</string>
+    <string name="delete">நீக்கு</string>
+    <string name="edit">திருத்து</string>
+    <string name="back">பின்செல்</string>
+    <string name="review">மதிப்பாய்வு</string>
+    <string name="save_document">ஆவணத்தை சேமி</string>
+    <string name="saving">சேமிக்கிறது...</string>
+    <string name="document_saved">ஆவணம் சேமிக்கப்பட்டது</string>
+    <string name="edit_document_details">ஆவண விவரங்களை திருத்து</string>
+    <string name="save_changes">மாற்றங்களை சேமி</string>
+    <string name="appearance">தோற்றம்</string>
+    <string name="dynamic_colors">டைனமிக் வண்ணங்கள்</string>
+    <string name="account_and_support">கணக்கு மற்றும் ஆதரவு</string>
+    <string name="about_documind">DocuMind பற்றி</string>
+    <!-- Language -->
+    <string name="language">மொழி (Language)</string>
+    <string name="select_language">மொழியைத் தேர்ந்தெடு</string>
+    <string name="english">English</string>
+    <string name="hindi">हिंदी</string>
+    <string name="gujarati">ગુજરાતી</string>
+    <string name="marathi">मराठी</string>
+    <string name="telugu">తెలుగు</string>
+    <string name="tamil">தமிழ்</string>
+    <string name="bengali">বাংলা</string>
+</resources>

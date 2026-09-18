@@ -41,9 +41,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.kaushalvasava.apps.documind.R
 import com.kaushalvasava.apps.documind.data.local.entity.DocumentCategory
 import com.kaushalvasava.apps.documind.ui.components.CategoryFilterChips
 import com.kaushalvasava.apps.documind.ui.home.HomeIntent
@@ -89,7 +91,7 @@ fun SearchScreen(
                         onValueChange = { searchQuery = it },
                         placeholder = {
                             Text(
-                                "Search scans, text, or receipts...",
+                                text = stringResource(R.string.search_placeholder),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = MaterialTheme.typography.bodyMedium
                             )
@@ -97,7 +99,7 @@ fun SearchScreen(
                         leadingIcon = {
                             Icon(
                                 imageVector = Icons.Default.Search,
-                                contentDescription = null,
+                                contentDescription = stringResource(R.string.search),
                                 tint = MaterialTheme.colorScheme.primary
                             )
                         },
@@ -106,7 +108,7 @@ fun SearchScreen(
                                 IconButton(onClick = { searchQuery = "" }) {
                                     Icon(
                                         imageVector = Icons.Default.Clear,
-                                        contentDescription = "Clear search",
+                                        contentDescription = stringResource(R.string.clear_search),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
@@ -134,7 +136,7 @@ fun SearchScreen(
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.back),
                             tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
@@ -179,7 +181,7 @@ fun SearchScreen(
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            text = if (searchQuery.isNotBlank()) "No scans found for '$searchQuery'" else "No documents found",
+                            text = if (searchQuery.isNotBlank()) stringResource(R.string.no_scans_found_for_query, searchQuery) else stringResource(R.string.no_documents),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

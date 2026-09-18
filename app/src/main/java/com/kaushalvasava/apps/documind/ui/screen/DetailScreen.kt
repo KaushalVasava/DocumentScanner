@@ -83,6 +83,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -147,12 +148,12 @@ fun DetailScreen(
     if (showRenameDialog) {
         AlertDialog(
             onDismissRequest = { showRenameDialog = false },
-            title = { Text("Rename Document") },
+            title = { Text(stringResource(R.string.rename_document)) },
             text = {
                 OutlinedTextField(
                     value = renameInput,
                     onValueChange = { renameInput = it },
-                    label = { Text("Document Title") },
+                    label = { Text(stringResource(R.string.document_title)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -166,12 +167,12 @@ fun DetailScreen(
                         showRenameDialog = false
                     }
                 ) {
-                    Text("Save")
+                    Text(stringResource(R.string.save))
                 }
             },
             dismissButton = {
                 OutlinedButton(onClick = { showRenameDialog = false }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.cancel))
                 }
             }
         )
@@ -180,8 +181,8 @@ fun DetailScreen(
     if (showDeleteDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
-            title = { Text("Delete Document") },
-            text = { Text("Are you sure you want to move this document to trash bin? This action cannot be undone.") },
+            title = { Text(stringResource(R.string.delete_document_title)) },
+            text = { Text(stringResource(R.string.delete_document_msg)) },
             confirmButton = {
                 Button(
                     onClick = {
@@ -193,12 +194,12 @@ fun DetailScreen(
                         contentColor = MaterialTheme.colorScheme.onError
                     )
                 ) {
-                    Text("Delete")
+                    Text(stringResource(R.string.delete))
                 }
             },
             dismissButton = {
                 OutlinedButton(onClick = { showDeleteDialog = false }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.cancel))
                 }
             }
         )
@@ -209,7 +210,7 @@ fun DetailScreen(
 
         AlertDialog(
             onDismissRequest = { showCategoryDialog = false },
-            title = { Text("Move Document") },
+            title = { Text(stringResource(R.string.move)) },
             text = {
                 Column {
                     Text(
@@ -243,12 +244,12 @@ fun DetailScreen(
                         showCategoryDialog = false
                     }
                 ) {
-                    Text("Move")
+                    Text(stringResource(R.string.move))
                 }
             },
             dismissButton = {
                 OutlinedButton(onClick = { showCategoryDialog = false }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.cancel))
                 }
             }
         )
@@ -283,7 +284,7 @@ fun DetailScreen(
                     OutlinedButton(
                         onClick = { showPrivacySheet = false }
                     ) {
-                        Text("Decline")
+                        Text(stringResource(R.string.decline))
                     }
                     Spacer(modifier = Modifier.width(12.dp))
                     Button(
@@ -293,7 +294,7 @@ fun DetailScreen(
                             viewModel.handleIntent(DetailIntent.RunOcrAndAiAnalysis(context))
                         }
                     ) {
-                        Text("Accept & Proceed")
+                        Text(stringResource(R.string.accept_and_proceed))
                     }
                 }
             }
@@ -318,7 +319,7 @@ fun DetailScreen(
                 )
                 Spacer(modifier = Modifier.height(16.dp))
 
-                Text("Compression Type", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.compression_type), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -327,13 +328,13 @@ fun DetailScreen(
                     FilterChip(
                         selected = compressMode == 0,
                         onClick = { compressMode = 0 },
-                        label = { Text("By Percentage") },
+                        label = { Text(stringResource(R.string.by_percentage)) },
                         modifier = Modifier.weight(1f)
                     )
                     FilterChip(
                         selected = compressMode == 1,
                         onClick = { compressMode = 1 },
-                        label = { Text("By Target Size") },
+                        label = { Text(stringResource(R.string.by_target_size)) },
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -341,7 +342,7 @@ fun DetailScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 if (compressMode == 0) {
-                    Text("Reduction Percentage", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.reduction_percentage), style = MaterialTheme.typography.bodyMedium)
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -357,7 +358,7 @@ fun DetailScreen(
                         }
                     }
                 } else {
-                    Text("Target File Size", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.target_file_size), style = MaterialTheme.typography.bodyMedium)
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -375,7 +376,7 @@ fun DetailScreen(
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
-                Text("Quality Setting", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.quality_setting), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -384,13 +385,13 @@ fun DetailScreen(
                     FilterChip(
                         selected = qualityMode == QualityMode.MAINTAIN_QUALITY,
                         onClick = { qualityMode = QualityMode.MAINTAIN_QUALITY },
-                        label = { Text("Maintain Quality") },
+                        label = { Text(stringResource(R.string.maintain_quality)) },
                         modifier = Modifier.weight(1f)
                     )
                     FilterChip(
                         selected = qualityMode == QualityMode.WITHOUT_MAINTAINING_QUALITY,
                         onClick = { qualityMode = QualityMode.WITHOUT_MAINTAINING_QUALITY },
-                        label = { Text("Max Compression") },
+                        label = { Text(stringResource(R.string.max_compression)) },
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -416,9 +417,9 @@ fun DetailScreen(
                             color = MaterialTheme.colorScheme.onPrimary
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Compressing...")
+                        Text(stringResource(R.string.compressing))
                     } else {
-                        Text("Start Compression")
+                        Text(stringResource(R.string.start_compression))
                     }
                 }
             }
@@ -476,28 +477,28 @@ fun DetailScreen(
                             onDismissRequest = { showMenu = false }
                         ) {
                             DropdownMenuItem(
-                                text = { Text("Run AI Analysis") },
+                                text = { Text(stringResource(R.string.run_ai_analysis)) },
                                 onClick = {
                                     showMenu = false
                                     viewModel.handleIntent(DetailIntent.RunOcrAndAiAnalysis(context))
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text("Print Document") },
+                                text = { Text(stringResource(R.string.print_document)) },
                                 onClick = {
                                     showMenu = false
                                     printPdf(context, doc?.pdfUri, doc?.title ?: "Document")
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text("Download PDF") },
+                                text = { Text(stringResource(R.string.download_pdf)) },
                                 onClick = {
                                     showMenu = false
                                     val pdfUri = doc?.pdfUri
                                     if (pdfUri != null) {
                                         downloadPdf(context, pdfUri, doc.title)
                                     } else {
-                                        Toast.makeText(context, "No PDF file available", Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(context, context.getString(R.string.no_pdf_file_available), Toast.LENGTH_SHORT).show()
                                     }
                                 }
                             )
@@ -520,7 +521,7 @@ fun DetailScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(340.dp)
+                    .height(380.dp)
                     .clip(RoundedCornerShape(20.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant)
             ) {
@@ -537,10 +538,11 @@ fun DetailScreen(
                         model = doc.jpegUri,
                         contentDescription = "Scanned Document",
                         modifier = Modifier
-                            .fillMaxSize()
+                            .fillMaxWidth(0.6f)
+                            .height(360.dp)
                             .padding(16.dp)
                             .clip(RoundedCornerShape(12.dp)),
-                        contentScale = ContentScale.Fit
+                        contentScale = ContentScale.FillBounds
                     )
                 } else {
                     Box(
@@ -727,7 +729,7 @@ fun DetailScreen(
                         if (pdfUriStr != null) {
                             onNavigateToPdfViewer(pdfUriStr)
                         } else {
-                            Toast.makeText(context, "No PDF file available", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.no_pdf_file_available), Toast.LENGTH_SHORT).show()
                         }
                     },
                     modifier = Modifier
@@ -763,7 +765,7 @@ fun DetailScreen(
                         if (pdfUriStr != null) {
                             sharePdf(context, pdfUriStr)
                         } else {
-                            Toast.makeText(context, "No PDF available for sharing", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.no_pdf_available_for_sharing), Toast.LENGTH_SHORT).show()
                         }
                     },
                     modifier = Modifier
@@ -1131,7 +1133,7 @@ private fun sharePdf(context: Context, pdfUriString: String) {
         }
         context.startActivity(Intent.createChooser(shareIntent, "Share Document PDF"))
     } catch (e: Exception) {
-        Toast.makeText(context, "Unable to share PDF: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.unable_to_share_pdf, e.localizedMessage), Toast.LENGTH_SHORT).show()
     }
 }
 
@@ -1145,7 +1147,7 @@ private fun downloadPdf(context: Context, pdfUriString: String, documentTitle: S
         }
 
         if (!sourceFile.exists()) {
-            Toast.makeText(context, "PDF file not found", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.pdf_file_not_found), Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -1165,31 +1167,31 @@ private fun downloadPdf(context: Context, pdfUriString: String, documentTitle: S
                         input.copyTo(output)
                     }
                 }
-                Toast.makeText(context, "PDF downloaded to Downloads folder", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, context.getString(R.string.pdf_downloaded_to_downloads_folder), Toast.LENGTH_LONG).show()
             } else {
-                Toast.makeText(context, "Failed to download PDF", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(R.string.failed_to_download_pdf), Toast.LENGTH_SHORT).show()
             }
         } else {
             val downloadsDir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)
             if (!downloadsDir.exists()) downloadsDir.mkdirs()
             val destFile = File(downloadsDir, fileName)
             sourceFile.copyTo(destFile, overwrite = true)
-            Toast.makeText(context, "PDF downloaded to Downloads folder", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, context.getString(R.string.pdf_downloaded_to_downloads_folder), Toast.LENGTH_LONG).show()
         }
     } catch (e: Exception) {
-        Toast.makeText(context, "Download failed: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.download_failed, e.localizedMessage), Toast.LENGTH_SHORT).show()
     }
 }
 
 private fun printPdf(context: Context, pdfUriString: String?, documentTitle: String) {
     if (pdfUriString == null) {
-        Toast.makeText(context, "No PDF file available to print", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.no_pdf_file_available_to_print), Toast.LENGTH_SHORT).show()
         return
     }
     try {
         val printManager = context.getSystemService(Context.PRINT_SERVICE) as? android.print.PrintManager
         if (printManager == null) {
-            Toast.makeText(context, "Printing not supported on this device", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.printing_not_supported_on_this_device), Toast.LENGTH_SHORT).show()
             return
         }
         val uri = Uri.parse(pdfUriString)
@@ -1233,9 +1235,9 @@ private fun printPdf(context: Context, pdfUriString: String?, documentTitle: Str
             }
             printManager.print(documentTitle, printAdapter, null)
         } else {
-            Toast.makeText(context, "PDF file not found for printing", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.pdf_file_not_found_for_printing), Toast.LENGTH_SHORT).show()
         }
     } catch (e: Exception) {
-        Toast.makeText(context, "Print failed: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.print_failed, e.localizedMessage), Toast.LENGTH_SHORT).show()
     }
 }

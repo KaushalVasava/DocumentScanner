@@ -1,4 +1,150 @@
 <resources>
+    <!-- App & General -->
     <string name="app_name">DocuMind</string>
     <string name="scan">Scan</string>
+    <string name="home">Home</string>
+    <string name="documents">Documents</string>
+    <string name="settings">Settings</string>
+    <string name="search">Search</string>
+    <string name="search_placeholder">Search scans, text, or receipts…</string>
+    <string name="recent_scans">Recent Scans</string>
+    <string name="no_documents">No Scanned Documents</string>
+    <string name="no_documents_desc">Tap \'Scan\' to scan your first receipt, invoice, or tax form.</string>
+    <string name="cancel">Cancel</string>
+    <string name="done">Done</string>
+    <string name="save">Save</string>
+    <string name="delete">Delete</string>
+    <string name="edit">Edit</string>
+    <string name="back">Back</string>
+
+    <!-- Review & Reorder Screens -->
+    <string name="review">Review</string>
+    <string name="reorder_pages">Reorder Pages</string>
+    <string name="drag_to_reorder">Drag to reorder</string>
+    <string name="pages_drag_subtitle">%1$d pages · Drag to reorder</string>
+    <string name="reorder_banner_text">Touch and hold the :: handle, then drag a page to reorder it.</string>
+    <string name="add_page">Add Page</string>
+    <string name="manage_and_reorder">Manage &amp; Reorder</string>
+    <string name="tap_to_manage_pages">Tap to manage pages</string>
+    <string name="page_x_of_y">Page %1$d of %2$d</string>
+    <string name="scanned_pages_summary">%1$d scanned pages · %2$.1f MB · PDF</string>
+    <string name="save_document">SAVE DOCUMENT</string>
+    <string name="saving">SAVING...</string>
+    <string name="document_saved">DOCUMENT SAVED</string>
+    <string name="delete_page_title">Delete Page?</string>
+    <string name="delete_page_confirm_msg">Are you sure you want to delete Page %1$d? This action cannot be undone.</string>
+    <string name="document_detected">Document detected</string>
+    <string name="document_title">DOCUMENT TITLE</string>
+    <string name="document_type">Document Type</string>
+    <string name="category">Category</string>
+    <string name="edit_document_details">Edit Document Details</string>
+    <string name="document_type_hint">Document Type (e.g. Invoice, Receipt)</string>
+    <string name="save_changes">Save Changes</string>
+
+    <!-- Detail Screen -->
+    <string name="open_pdf">Open PDF</string>
+    <string name="share">Share</string>
+    <string name="ai_insights">✨ AI Insights</string>
+    <string name="more">More</string>
+    <string name="rename">Rename</string>
+    <string name="move">Move</string>
+    <string name="compress_and_print">Compress &amp; Print</string>
+    <string name="print_document">Print Document</string>
+    <string name="download_pdf">Download PDF</string>
+    <string name="run_ai_analysis">Run AI Analysis</string>
+    <string name="move_to_trash_bin">Move to trash bin</string>
+    <string name="delete_document_title">Delete Document</string>
+    <string name="delete_document_msg">Are you sure you want to move this document to trash bin? This action cannot be undone.</string>
+    <string name="rename_document">Rename Document</string>
+    <string name="select_category_msg">Select a category to move this document:</string>
+    <string name="compress_pdf_title">Compress PDF Document</string>
+    <string name="compression_type">Compression Type</string>
+    <string name="by_percentage">By Percentage</string>
+    <string name="by_target_size">By Target Size</string>
+    <string name="reduction_percentage">Reduction Percentage</string>
+    <string name="target_file_size">Target File Size</string>
+    <string name="quality_setting">Quality Setting</string>
+    <string name="maintain_quality">Maintain Quality</string>
+    <string name="max_compression">Max Compression</string>
+    <string name="start_compression">Start Compression</string>
+    <string name="compressing">Compressing...</string>
+    <string name="cloud_ai_privacy_title">DocuMind Cloud AI Analysis</string>
+    <string name="cloud_ai_privacy_desc">DocuMind uses Google Gemini to analyze your documents. Your extracted text will be sent to the cloud securely.</string>
+    <string name="accept_and_proceed">Accept &amp; Proceed</string>
+    <string name="decline">Decline</string>
+
+    <!-- Home & Files & Search -->
+    <string name="all_files">All Files</string>
+    <string name="docs_count">%1$d DOCS</string>
+    <string name="no_files_found">No Files Found</string>
+    <string name="scanned_docs_appear_here">Scanned documents will appear here.</string>
+    <string name="clear_search">Clear search</string>
+    <string name="no_scans_found_for_query">No scans found for \'%1$s\'</string>
+    <string name="all_count">All %1$d</string>
+
+    <!-- Settings Screen -->
+    <string name="appearance">Appearance</string>
+    <string name="dynamic_colors">Dynamic Color</string>
+    <string name="using_system_dynamic_colors">Using system dynamic colors</string>
+    <string name="using_default_app_theme">Using default app theme</string>
+    <string name="general">General</string>
+    <string name="cloud_ai_auto">Auto Cloud AI Analysis</string>
+    <string name="cloud_ai_auto_desc">Process scanned text automatically with Gemini</string>
+    <string name="storage_and_export">Storage &amp; Export</string>
+    <string name="clear_cache">Clear App Cache</string>
+    <string name="clear_cache_desc">Free up temporary scan images and OCR files</string>
+    <string name="default_location">Default location</string>
+    <string name="default_location_sub">Internal Storage / DocuMind</string>
+    <string name="account_and_support">Account &amp; Support</string>
+    <string name="help_and_feedback">Help &amp; Feedback</string>
+    <string name="help_sub">FAQs, contact support, report issue</string>
+    <string name="privacy_and_security">Privacy &amp; Security</string>
+    <string name="privacy_sub">App lock, biometric, data encryption</string>
+    <string name="about_documind">About DocuMind</string>
+    <!-- General errors & toasts -->
+    <string name="search_in_pdf">Search in PDF...</string>
+    <string name="download_save_pdf">Download / Save PDF</string>
+    <string name="no_pdf_file_available">No PDF file available</string>
+    <string name="no_pdf_available_for_sharing">No PDF available for sharing</string>
+    <string name="unable_to_share_pdf">Unable to share PDF: %1$s</string>
+    <string name="pdf_file_not_found">PDF file not found</string>
+    <string name="pdf_downloaded_to_downloads_folder">PDF downloaded to Downloads folder</string>
+    <string name="failed_to_download_pdf">Failed to download PDF</string>
+    <string name="download_failed">Download failed: %1$s</string>
+    <string name="no_pdf_file_available_to_print">No PDF file available to print</string>
+    <string name="printing_not_supported_on_this_device">Printing not supported on this device</string>
+    <string name="pdf_file_not_found_for_printing">PDF file not found for printing</string>
+    <string name="print_failed">Print failed: %1$s</string>
+    <string name="printing_service_not_available">Printing service not available</string>
+    <string name="pdf_saved_to_downloads_folder">PDF saved to Downloads folder</string>
+    <string name="failed_to_save_pdf">Failed to save PDF</string>
+    <string name="could_not_add_pages">Couldn\'t add pages. Please try again.</string>
+    <string name="document_saved_successfully">Document saved successfully</string>
+    <string name="search_error">Search error: %1$s</string>
+
+    <string name="about_sub">v2.4.1 Expressive • Terms &amp; Licenses</string>
+    <string name="documind_version_toast">DocuMind v2.4.1 Expressive</string>
+    <string name="default_location_settings_toast">Default location settings</string>
+    <string name="documind_ai_scanner">DocuMind Intelligent Scanner AI</string>
+    <string name="device_id">Device ID: DM-8849-PX</string>
+    <string name="about">About</string>
+
+    <!-- Categories -->
+    <string name="category_invoices">Invoices</string>
+    <string name="category_receipts">Receipts</string>
+    <string name="category_tax_forms">Tax Forms</string>
+    <string name="category_notes">Notes</string>
+    <string name="category_other">Other</string>
+    <string name="all_documents">All Documents</string>
+
+    <!-- Language -->
+    <string name="language">Language</string>
+    <string name="select_language">Select Language</string>
+    <string name="english">English</string>
+    <string name="hindi">हिंदी</string>
+    <string name="gujarati">ગુજરાતી</string>
+    <string name="marathi">मराठी</string>
+    <string name="telugu">తెలుగు</string>
+    <string name="tamil">தமிழ்</string>
+    <string name="bengali">বাংলা</string>
 </resources>

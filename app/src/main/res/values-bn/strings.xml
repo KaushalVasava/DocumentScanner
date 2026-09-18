@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DocuMind</string>
+    <string name="scan">স্ক্যান</string>
+    <string name="home">হোম</string>
+    <string name="documents">নথিপত্র</string>
+    <string name="settings">সেটিংস</string>
+    <string name="search">অনুসন্ধান</string>
+    <string name="search_placeholder">স্ক্যান, টেক্সট বা রসিদ অনুসন্ধান করুন…</string>
+    <string name="recent_scans">সাম্প্রতিক স্ক্যান</string>
+    <string name="no_documents">কোনো স্ক্যান করা নথি নেই</string>
+    <string name="no_documents_desc">আপনার প্রথম রসিদ, চালান বা ট্যাক্স ফর্ম স্ক্যান করতে \'স্ক্যান\' এ ট্যাপ করুন।</string>
+    <string name="cancel">বাতিল</string>
+    <string name="done">সম্পন্ন</string>
+    <string name="save">সংরক্ষণ করুন</string>
+    <string name="delete">মুছে ফেলুন</string>
+    <string name="edit">সম্পাদনা করুন</string>
+    <string name="back">পেছনে</string>
+    <string name="review">পর্যালোচনা</string>
+    <string name="save_document">নথি সংরক্ষণ করুন</string>
+    <string name="saving">সংরক্ষণ করা হচ্ছে...</string>
+    <string name="document_saved">নথি সংরক্ষিত হয়েছে</string>
+    <string name="edit_document_details">নথির বিবরণ সম্পাদনা করুন</string>
+    <string name="save_changes">পরিবর্তন সংরক্ষণ করুন</string>
+    <string name="appearance">চেহারা</string>
+    <string name="dynamic_colors">ডায়নামিক রং</string>
+    <string name="account_and_support">অ্যাকাউন্ট এবং সমর্থন</string>
+    <string name="about_documind">DocuMind সম্পর্কে</string>
+    <!-- Language -->
+    <string name="language">ভাষা (Language)</string>
+    <string name="select_language">ভাষা নির্বাচন করুন</string>
+    <string name="english">English</string>
+    <string name="hindi">हिंदी</string>
+    <string name="gujarati">ગુજરાતી</string>
+    <string name="marathi">मराठी</string>
+    <string name="telugu">తెలుగు</string>
+    <string name="tamil">தமிழ்</string>
+    <string name="bengali">বাংলা</string>
+</resources>

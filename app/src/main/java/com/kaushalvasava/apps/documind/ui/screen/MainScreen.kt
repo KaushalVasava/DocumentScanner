@@ -24,13 +24,18 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.kaushalvasava.apps.documind.R
+import com.kaushalvasava.apps.documind.ui.review.ScanDraftHolder
 
 @Composable
 fun MainScreen(
     onNavigateToDetail: (String) -> Unit,
     onNavigateToSearch: () -> Unit,
+    onNavigateToReview: () -> Unit = {},
+    scanDraftHolder: ScanDraftHolder,
     isDynamicColor: Boolean = false,
     onDynamicColorToggle: (Boolean) -> Unit = {}
 ) {
@@ -51,12 +56,12 @@ fun MainScreen(
                     icon = {
                         Icon(
                             imageVector = if (selectedTab == 0) Icons.Filled.Home else Icons.Outlined.Home,
-                            contentDescription = "Home"
+                            contentDescription = stringResource(R.string.home)
                         )
                     },
                     label = {
                         Text(
-                            text = "Home",
+                            text = stringResource(R.string.home),
                             fontWeight = if (selectedTab == 0) FontWeight.Bold else FontWeight.Normal
                         )
                     },
@@ -76,12 +81,12 @@ fun MainScreen(
                     icon = {
                         Icon(
                             imageVector = if (selectedTab == 1) Icons.Filled.Description else Icons.Outlined.Description,
-                            contentDescription = "Documents"
+                            contentDescription = stringResource(R.string.documents)
                         )
                     },
                     label = {
                         Text(
-                            text = "Documents",
+                            text = stringResource(R.string.documents),
                             fontWeight = if (selectedTab == 1) FontWeight.Bold else FontWeight.Normal
                         )
                     },
@@ -101,12 +106,12 @@ fun MainScreen(
                     icon = {
                         Icon(
                             imageVector = if (selectedTab == 2) Icons.Filled.Settings else Icons.Outlined.Settings,
-                            contentDescription = "Settings"
+                            contentDescription = stringResource(R.string.settings)
                         )
                     },
                     label = {
                         Text(
-                            text = "Settings",
+                            text = stringResource(R.string.settings),
                             fontWeight = if (selectedTab == 2) FontWeight.Bold else FontWeight.Normal
                         )
                     },
@@ -130,7 +135,9 @@ fun MainScreen(
                 0 -> HomeScreen(
                     onNavigateToDetail = onNavigateToDetail,
                     onNavigateToSearch = onNavigateToSearch,
-                    onNavigateToSettings = { selectedTab = 2 }
+                    onNavigateToSettings = { selectedTab = 2 },
+                    onNavigateToReview = onNavigateToReview,
+                    scanDraftHolder = scanDraftHolder
                 )
                 1 -> FilesScreen(
                     onNavigateToDetail = onNavigateToDetail,

@@ -210,7 +210,7 @@ fun DocumentListCard(
                         } else if (document.pdfUri != null) {
                             sharePdf(context, document.pdfUri)
                         } else {
-                            Toast.makeText(context, "No PDF available for sharing", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.no_pdf_available_for_sharing), Toast.LENGTH_SHORT).show()
                         }
                     }
                 ) {
@@ -283,7 +283,7 @@ private fun sharePdf(context: Context, pdfUriString: String) {
         }
         context.startActivity(Intent.createChooser(shareIntent, "Share Document PDF"))
     } catch (e: Exception) {
-        Toast.makeText(context, "Unable to share PDF: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.unable_to_share_pdf, e.localizedMessage), Toast.LENGTH_SHORT).show()
     }
 }
 

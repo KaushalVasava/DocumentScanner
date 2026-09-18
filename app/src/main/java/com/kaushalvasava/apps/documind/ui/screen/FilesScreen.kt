@@ -33,10 +33,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.kaushalvasava.apps.documind.R
 import com.kaushalvasava.apps.documind.data.local.entity.DocumentCategory
 import com.kaushalvasava.apps.documind.ui.components.CategoryFilterChips
 import com.kaushalvasava.apps.documind.ui.components.ClickableSearchBar
@@ -70,7 +72,7 @@ fun FilesScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "All Files",
+                        text = stringResource(R.string.all_files),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
@@ -89,7 +91,7 @@ fun FilesScreen(
                             .padding(horizontal = 8.dp, vertical = 3.dp)
                     ) {
                         Text(
-                            text = "${state.documents.size} DOCS",
+                            text = stringResource(R.string.docs_count, state.documents.size),
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold
@@ -101,7 +103,7 @@ fun FilesScreen(
                 IconButton(onClick = { onNavigateToSettings?.invoke() }) {
                     Icon(
                         imageVector = Icons.Default.Settings,
-                        contentDescription = "Settings",
+                        contentDescription = stringResource(R.string.settings),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -158,13 +160,13 @@ fun FilesScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = "No Files Found",
+                            text = stringResource(R.string.no_files_found),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Scanned documents will appear here.",
+                            text = stringResource(R.string.scanned_docs_appear_here),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

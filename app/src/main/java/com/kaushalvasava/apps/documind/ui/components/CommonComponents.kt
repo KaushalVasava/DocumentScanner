@@ -24,8 +24,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.kaushalvasava.apps.documind.R
 import com.kaushalvasava.apps.documind.data.local.entity.DocumentCategory
 
 /**
@@ -94,7 +96,7 @@ fun CategoryFilterChips(
                 onClick = { onCategorySelected(null) },
                 label = {
                     Text(
-                        text = "All $totalCount",
+                        text = stringResource(R.string.all_count, totalCount),
                         fontWeight = if (selectedCategory == null) FontWeight.Bold else FontWeight.Normal
                     )
                 },
